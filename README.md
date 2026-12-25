@@ -10,6 +10,7 @@ Desired state of the [Atalaia](https://github.com/IsabelaaTeixeira/atalaia) clus
 |---|---|
 | `clusters/<cluster>` | The root application and the rules that turn folders into applications |
 | `platform/<component>` | Helm chart, version and values of each platform component |
+| `policies` | What the cluster refuses: unknown images, pods without a team or a memory limit, and soon unsigned images |
 | `teams/<team>/<environment>` | Namespace, quota and default limits of a team |
 | `services/<service>/<environment>` | Values of a service, and the chart version it uses |
 | `services/<service>/<environment>/resources` | What the service needs besides itself, such as its database |

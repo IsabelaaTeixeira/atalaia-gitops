@@ -1,0 +1,11 @@
+# Only what refuses bad pods at the entrance. The other controllers write reports and clean
+# up resources, which this small cluster does not need yet.
+admissionController:
+  replicas: 1
+  container:
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { memory: 384Mi }
+backgroundController: { enabled: false }
+cleanupController: { enabled: false }
+reportsController: { enabled: false }

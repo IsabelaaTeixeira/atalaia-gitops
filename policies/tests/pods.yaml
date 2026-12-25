@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: good
+  namespace: payments-dev
+  labels: { atalaia/team: payments }
+spec:
+  containers:
+    - name: main
+      image: ghcr.io/isabelaateixeira/atalaia-payments-api:abc123
+      resources: { limits: { memory: 64Mi } }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: database
+  namespace: payments-dev
+  labels: { atalaia/team: payments }
+spec:
+  containers:
+    - name: main
+      image: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
+      resources: { limits: { memory: 64Mi } }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: public-image
+  namespace: payments-dev
+  labels: { atalaia/team: payments }
+spec:
+  containers:
+    - name: main
+      image: nginx:1.31
+      resources: { limits: { memory: 64Mi } }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lookalike-owner
+  namespace: payments-dev
+  labels: { atalaia/team: payments }
+spec:
+  containers:
+    - name: main
+      image: ghcr.io/isabelaateixeira-evil/api:abc123
+      resources: { limits: { memory: 64Mi } }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hidden-in-init
+  namespace: payments-dev
+  labels: { atalaia/team: payments }
+spec:
+  initContainers:
+    - { name: setup, image: busybox:1.38, resources: { limits: { memory: 32Mi } } }
+  containers:
+    - name: main
+      image: ghcr.io/isabelaateixeira/atalaia-payments-api:abc123
+      resources: { limits: { memory: 64Mi } }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-memory-limit
+  namespace: payments-dev
+  labels: { atalaia/team: payments }
+spec:
+  containers:
+    - name: main
+      image: ghcr.io/isabelaateixeira/atalaia-payments-api:abc123
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-team
+  namespace: payments-dev
+spec:
+  containers:
+    - name: main
+      image: ghcr.io/isabelaateixeira/atalaia-payments-api:abc123
+      resources: { limits: { memory: 64Mi } }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: another-team
+  namespace: payments-dev
+  labels: { atalaia/team: fraud }
+spec:
+  containers:
+    - name: main
+      image: ghcr.io/isabelaateixeira/atalaia-payments-api:abc123
+      resources: { limits: { memory: 64Mi } }
