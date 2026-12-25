@@ -1,0 +1,19 @@
+# Applied after Kyverno, which brings the definitions of these resources.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: policies
+  namespace: argocd
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/IsabelaaTeixeira/atalaia-gitops.git
+    targetRevision: main
+    path: policies
+    directory: { include: "*.yaml" } # not the tests, which are in a folder below
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [SkipDryRunOnMissingResource=true]
+    retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 2m } }

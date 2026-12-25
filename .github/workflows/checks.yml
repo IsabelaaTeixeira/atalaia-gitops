@@ -20,3 +20,4 @@ jobs:
         with:
           version: v4.3.3
       - run: make check
+      - run: make policies-test
