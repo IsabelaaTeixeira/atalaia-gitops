@@ -6,6 +6,10 @@ ports:
   internal: 8081
 probes:
   liveness: /livez
+network:
+  connectTo:
+    - { labels: { app.kubernetes.io/name: payments-api }, port: 8081 }
+    - { labels: { app.kubernetes.io/name: payments-queue }, port: 9324 }
 env:
   AWS_DEFAULT_REGION: us-east-1
   AWS_ACCESS_KEY_ID: local # ElasticMQ accepts any credentials; these are not secrets

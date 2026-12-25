@@ -8,6 +8,11 @@ ports:
 probes:
   liveness: /livez
   readiness: /readyz
+network:
+  allowFrom: [authorizer]
+  connectTo:
+    - { labels: { cnpg.io/cluster: payments-db }, port: 5432 }
+    - { labels: { app.kubernetes.io/name: payments-queue }, port: 9324 }
 migration:
   args: [migrate]
 env:
