@@ -1,0 +1,27 @@
+# One application per folder in teams/<team>/dev: namespace, quota and limits.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: teams
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/IsabelaaTeixeira/atalaia-gitops.git
+        revision: main
+        directories: [{ path: teams/*/dev }]
+  template:
+    metadata:
+      name: "team-{{ index .path.segments 1 }}-{{ .path.basename }}"
+    spec:
+      project: platform
+      source:
+        repoURL: https://github.com/IsabelaaTeixeira/atalaia-gitops.git
+        targetRevision: main
+        path: "{{ .path.path }}"
+      destination:
+        server: https://kubernetes.default.svc
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }

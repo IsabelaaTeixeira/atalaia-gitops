@@ -1,0 +1,36 @@
+# One application per folder in platform/. Each app.yaml names a Helm chart.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/IsabelaaTeixeira/atalaia-gitops.git
+        revision: main
+        files: [{ path: platform/*/app.yaml }]
+  template:
+    metadata:
+      name: "{{ .path.basename }}"
+    spec:
+      project: platform
+      sources:
+        - repoURL: "{{ .chart.repository }}"
+          chart: "{{ .chart.name }}"
+          targetRevision: "{{ .chart.version }}"
+          helm:
+            releaseName: "{{ .path.basename }}"
+            valueFiles: ["$gitops/{{ .path.path }}/values.yaml"]
+        - repoURL: https://github.com/IsabelaaTeixeira/atalaia-gitops.git
+          targetRevision: main
+          ref: gitops
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .namespace }}"
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        syncOptions: [CreateNamespace=true, ServerSideApply=true]
+        retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 2m } }

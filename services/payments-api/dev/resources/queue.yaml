@@ -1,0 +1,66 @@
+# ElasticMQ speaks the SQS protocol. Messages live in memory and vanish on restart;
+# the outbox in payments-api only protects what was not sent yet.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: payments-queue
+  labels: { atalaia/team: payments }
+data:
+  elasticmq.conf: |
+    include classpath("application.conf")
+    node-address { host = payments-queue }
+    queues {
+      payments {
+        defaultVisibilityTimeout = 30 seconds
+        deadLettersQueue { name = "payments-dead-letters", maxReceiveCount = 5 }
+      }
+      payments-dead-letters {}
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-queue
+  labels: { atalaia/team: payments }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: payments-queue }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: payments-queue, atalaia/team: payments }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: elasticmq
+          image: softwaremill/elasticmq-native:1.7.1
+          ports: [{ name: sqs, containerPort: 9324 }]
+          readinessProbe:
+            tcpSocket: { port: sqs }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: config, mountPath: /opt/elasticmq.conf, subPath: elasticmq.conf }
+      volumes:
+        - name: config
+          configMap: { name: payments-queue }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments-queue
+  labels: { atalaia/team: payments }
+spec:
+  selector: { app.kubernetes.io/name: payments-queue }
+  ports: [{ name: sqs, port: 9324, targetPort: sqs }]
