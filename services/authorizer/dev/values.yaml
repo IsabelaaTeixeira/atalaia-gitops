@@ -1,0 +1,15 @@
+team: payments
+image:
+  repository: ghcr.io/isabelaateixeira/atalaia-authorizer
+  tag: efe2dc06b4e1042395b1f239db7692f7ac1a3662
+ports:
+  internal: 8081
+probes:
+  liveness: /livez
+env:
+  AWS_DEFAULT_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: local # ElasticMQ accepts any credentials; these are not secrets
+  AWS_SECRET_ACCESS_KEY: local
+  AWS_ENDPOINT_URL_SQS: http://payments-queue:9324
+  QUEUE_URL: http://payments-queue:9324/000000000000/payments
+  PAYMENTS_URL: http://payments-api:8081

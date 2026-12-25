@@ -1,0 +1,20 @@
+team: payments
+image:
+  repository: ghcr.io/isabelaateixeira/atalaia-payments-api
+  tag: 668b6a25fb40dd54abf3cdf832e2fec0b931e74e
+ports:
+  public: 8080
+  internal: 8081
+probes:
+  liveness: /livez
+  readiness: /readyz
+migration:
+  args: [migrate]
+env:
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: local # ElasticMQ accepts any credentials; these are not secrets
+  AWS_SECRET_ACCESS_KEY: local
+  AWS_ENDPOINT_URL_SQS: http://payments-queue:9324
+  QUEUE_URL: http://payments-queue:9324/000000000000/payments
+secretEnv:
+  DATABASE_URL: { name: payments-db-app, key: uri } # created by CloudNativePG

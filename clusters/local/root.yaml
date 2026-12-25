@@ -1,0 +1,18 @@
+# The only file applied by hand (`make local` in the platform repository does it).
+# Everything else in the cluster comes from Git because of it.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/IsabelaaTeixeira/atalaia-gitops.git
+    targetRevision: main
+    path: clusters/local/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
