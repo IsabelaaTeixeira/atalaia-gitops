@@ -8,8 +8,8 @@ kind: ImageValidatingPolicy
 metadata:
   name: signed-images
 spec:
-  # Change to Deny once every running image has been published by the pipeline that signs.
-  validationActions: [Audit]
+  # Creating a pod needs the registry and Sigstore. If they are away, running pods go on, but new ones wait.
+  validationActions: [Deny]
   failurePolicy: Fail
   webhookConfiguration: { timeoutSeconds: 20 }
   matchConstraints:
