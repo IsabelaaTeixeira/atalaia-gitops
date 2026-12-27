@@ -1,13 +1,18 @@
 team: payments
 image:
   repository: ghcr.io/isabelaateixeira/atalaia-payments-api
-  tag: 668b6a25fb40dd54abf3cdf832e2fec0b931e74e
+  tag: 9d00cfd6e9f51d40bc7d84f34b91f3726430a0ae
 ports:
   public: 8080
   internal: 8081
 probes:
   liveness: /livez
   readiness: /readyz
+network:
+  allowFrom: [authorizer]
+  connectTo:
+    - { labels: { cnpg.io/cluster: payments-db }, port: 5432 }
+    - { labels: { app.kubernetes.io/name: payments-queue }, port: 9324 }
 migration:
   args: [migrate]
 env:
