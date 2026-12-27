@@ -1,5 +1,8 @@
-# Only images built and signed by the shared pipeline. Someone who steals a registry password
-# can push an image, but cannot sign it as this workflow.
+# Only images built and signed by the shared pipeline, from the main branch of one of our services.
+# Someone who steals a registry password can push an image, but cannot sign it as one of them.
+#
+# The repository matters as much as the pipeline. The pipeline is public, so anyone can call it
+# from their own repository and get a valid signature with the same subject.
 apiVersion: policies.kyverno.io/v1
 kind: ImageValidatingPolicy
 metadata:
@@ -16,15 +19,29 @@ spec:
       - { apiGroups: [""], apiVersions: [v1], operations: [CREATE], resources: [pods] }
   matchImageReferences:
     - glob: ghcr.io/isabelaateixeira/*
+  # One for each service. Kyverno 1.20.1 will accept `sourceRepositoryOwnerURI`, which covers all.
   attestors:
-    - name: pipeline
+    - name: paymentsApi
       cosign:
         keyless:
           identities:
             - issuer: https://token.actions.githubusercontent.com
               subjectRegExp: ^https://github\.com/IsabelaaTeixeira/atalaia/\.github/workflows/service\.yml@.+$
+          additionalExtensions:
+            githubWorkflowRepository: IsabelaaTeixeira/atalaia-payments-api
+            githubWorkflowRef: refs/heads/main
+        ctlog: { url: https://rekor.sigstore.dev }
+    - name: authorizer
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subjectRegExp: ^https://github\.com/IsabelaaTeixeira/atalaia/\.github/workflows/service\.yml@.+$
+          additionalExtensions:
+            githubWorkflowRepository: IsabelaaTeixeira/atalaia-authorizer
+            githubWorkflowRef: refs/heads/main
         ctlog: { url: https://rekor.sigstore.dev }
   validations:
     - expression: >-
-        (images.containers + images.?initContainers.orValue([])).all(image, verifyImageSignatures(image, [attestors.pipeline]) > 0)
-      message: This image was not signed by the shared pipeline.
+        (images.containers + images.?initContainers.orValue([])).all(image, verifyImageSignatures(image, [attestors.paymentsApi, attestors.authorizer]) > 0)
+      message: This image was not signed by the shared pipeline, from the main branch of a known service.
