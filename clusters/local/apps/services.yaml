@@ -1,0 +1,75 @@
+# One application per folder in services/<service>/dev. Adding a service means adding a folder.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: services
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/IsabelaaTeixeira/atalaia-gitops.git
+        revision: main
+        files: [{ path: services/*/dev/service.yaml }]
+  template:
+    metadata:
+      name: "{{ index .path.segments 1 }}-{{ .path.basename }}"
+    spec:
+      project: services
+      sources:
+        - repoURL: https://github.com/IsabelaaTeixeira/atalaia.git
+          path: charts/service
+          targetRevision: "{{ .chartRevision }}"
+          helm:
+            releaseName: "{{ index .path.segments 1 }}"
+            valueFiles: ["$gitops/{{ .path.path }}/values.yaml"]
+        - repoURL: https://github.com/IsabelaaTeixeira/atalaia-gitops.git
+          targetRevision: main
+          ref: gitops
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .namespace }}"
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        # On a new cluster the namespace and the database may not be ready yet.
+        retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 2m } }
+---
+# What a service needs besides itself, such as its database and queue.
+# Phase 7 replaces these folders with requests to Crossplane.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: service-resources
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - matrix:
+        generators:
+          - git:
+              repoURL: https://github.com/IsabelaaTeixeira/atalaia-gitops.git
+              revision: main
+              directories: [{ path: services/*/dev/resources }]
+          - git:
+              repoURL: https://github.com/IsabelaaTeixeira/atalaia-gitops.git
+              revision: main
+              files: [{ path: "services/{{ index .path.segments 1 }}/dev/service.yaml" }]
+              pathParamPrefix: service
+  template:
+    metadata:
+      name: "{{ index .path.segments 1 }}-dev-resources"
+    spec:
+      project: services
+      source:
+        repoURL: https://github.com/IsabelaaTeixeira/atalaia-gitops.git
+        targetRevision: main
+        path: "{{ .path.path }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .namespace }}"
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        syncOptions: [ServerSideApply=true]
+        retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 2m } }

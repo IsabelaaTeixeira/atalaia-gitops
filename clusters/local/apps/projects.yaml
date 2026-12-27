@@ -1,0 +1,31 @@
+# Projects limit what each kind of application may create, and where.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
+spec:
+  description: Components maintained by the platform team
+  sourceRepos: ["*"]
+  destinations: [{ server: https://kubernetes.default.svc, namespace: "*" }]
+  clusterResourceWhitelist: [{ group: "*", kind: "*" }]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: services
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
+spec:
+  description: Services of the teams. No cluster-wide resources, no quotas and no permissions
+  sourceRepos:
+    - https://github.com/IsabelaaTeixeira/atalaia.git
+    - https://github.com/IsabelaaTeixeira/atalaia-gitops.git
+  destinations: [{ server: https://kubernetes.default.svc, namespace: "*-dev" }]
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - { group: "", kind: ResourceQuota }
+    - { group: "", kind: LimitRange }
+    - { group: rbac.authorization.k8s.io, kind: Role }
+    - { group: rbac.authorization.k8s.io, kind: RoleBinding }

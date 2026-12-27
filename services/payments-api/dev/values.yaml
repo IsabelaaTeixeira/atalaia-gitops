@@ -1,0 +1,25 @@
+team: payments
+image:
+  repository: ghcr.io/isabelaateixeira/atalaia-payments-api
+  tag: 9d00cfd6e9f51d40bc7d84f34b91f3726430a0ae
+ports:
+  public: 8080
+  internal: 8081
+probes:
+  liveness: /livez
+  readiness: /readyz
+network:
+  allowFrom: [authorizer]
+  connectTo:
+    - { labels: { cnpg.io/cluster: payments-db }, port: 5432 }
+    - { labels: { app.kubernetes.io/name: payments-queue }, port: 9324 }
+migration:
+  args: [migrate]
+env:
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: local # ElasticMQ accepts any credentials; these are not secrets
+  AWS_SECRET_ACCESS_KEY: local
+  AWS_ENDPOINT_URL_SQS: http://payments-queue:9324
+  QUEUE_URL: http://payments-queue:9324/000000000000/payments
+secretEnv:
+  DATABASE_URL: { name: payments-db-app, key: uri } # created by CloudNativePG
