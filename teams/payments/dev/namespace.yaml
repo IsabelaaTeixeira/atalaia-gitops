@@ -35,3 +35,14 @@ spec:
     - type: Container
       defaultRequest: { cpu: 20m, memory: 32Mi }
       default: { memory: 128Mi }
+---
+# Nothing goes in or out unless another rule allows it. The service chart and the files in
+# services/<service>/dev/resources add those rules.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-by-default
+  namespace: payments-dev
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]

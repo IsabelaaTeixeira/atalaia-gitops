@@ -10,6 +10,7 @@ Estado desejado dos clusters do [Atalaia](https://github.com/IsabelaaTeixeira/at
 |---|---|
 | `clusters/<cluster>` | A aplicação raiz e as regras que transformam pastas em aplicações |
 | `platform/<componente>` | Helm chart, versão e valores de cada componente da plataforma |
+| `policies` | O que o cluster recusa: imagens desconhecidas, pods sem time ou sem limite de memória e, em breve, imagens sem assinatura |
 | `teams/<time>/<ambiente>` | Namespace, cota e limites padrão de um time |
 | `services/<serviço>/<ambiente>` | Valores de um serviço e a versão do chart que ele usa |
 | `services/<serviço>/<ambiente>/resources` | O que o serviço precisa além dele mesmo, como o banco |

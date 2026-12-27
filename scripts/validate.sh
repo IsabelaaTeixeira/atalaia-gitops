@@ -5,6 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/admission"
+KYVERNO=ghcr.io/kyverno/kyverno-cli:v1.20.0
 
 kubeconform() {
   docker run --rm -i ghcr.io/yannh/kubeconform:v0.8.0 -strict -summary -kubernetes-version 1.36.0 \
@@ -16,7 +18,7 @@ kubeconform() {
 field() { docker run --rm -i mikefarah/yq:4.55.1 -er "$2" < "$1"; }
 
 echo "== Plain manifests"
-find clusters teams services/*/*/resources -name '*.yaml' -print0 |
+find clusters teams policies/*.yaml services/*/*/resources -name '*.yaml' -print0 |
   while IFS= read -r -d '' file; do
     printf -- '---\n'
     cat "$file"
@@ -32,9 +34,22 @@ for file in services/*/*/service.yaml; do
     git -C "$tmp/$revision" fetch -q --depth 1 https://github.com/IsabelaaTeixeira/atalaia.git "$revision"
     git -C "$tmp/$revision" checkout -q FETCH_HEAD
   fi
-  helm template "$service" "$tmp/$revision/charts/service" --namespace "$(field "$file" .namespace)" \
-    --values "$folder/values.yaml" | kubeconform
+  namespace=$(field "$file" .namespace)
+  helm template "$service" "$tmp/$revision/charts/service" --namespace "$namespace" \
+    --values "$folder/values.yaml" > "$tmp/$service.yaml"
+  kubeconform < "$tmp/$service.yaml"
+  # Argo CD fills in the namespace. The policies need it to know which team is asking.
+  { cat "$tmp/$service.yaml"; for extra in "$folder"/resources/*.yaml; do [[ -f $extra ]] && printf -- '---\n' && cat "$extra"; done; true; } |
+    docker run --rm -i -e NAMESPACE="$namespace" mikefarah/yq:4.55.1 '.metadata.namespace = strenv(NAMESPACE)' > "$tmp/admission/$service.yaml"
 done
+
+echo "== Services against the policies"
+result=$(docker run --rm -v "$PWD/policies:/policies:ro" -v "$tmp/admission:/services:ro" "$KYVERNO" \
+  apply /policies/allowed-images.yaml /policies/pod-requirements.yaml --resource /services -f /policies/tests/values.yaml) ||
+  { echo "$result"; exit 1; }
+echo "$result" | tail -1
+# A selector that matches nothing also ends without failures.
+[[ $result =~ pass:\ [1-9] ]] || { echo "No service was evaluated"; exit 1; }
 
 for file in platform/*/app.yaml; do
   folder=$(dirname "$file")

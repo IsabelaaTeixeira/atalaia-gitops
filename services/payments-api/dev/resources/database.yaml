@@ -4,6 +4,7 @@ metadata:
   name: payments-db
   labels: { atalaia/team: payments }
 spec:
+  inheritedMetadata: { labels: { atalaia/team: payments } } # the pods need it too
   instances: 1
   imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
   storage: { size: 1Gi }

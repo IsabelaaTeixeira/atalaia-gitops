@@ -1,0 +1,26 @@
+# Teams run only images that we build, plus the few that the platform chose for them.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: allowed-images
+spec:
+  validationActions: [Deny]
+  # Refuses the Deployment itself, so the error appears in Argo CD instead of in a pod that never starts.
+  autogen: { podControllers: { controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs] } }
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions: [{ key: atalaia/team, operator: Exists }]
+    resourceRules:
+      - { apiGroups: [""], apiVersions: [v1], operations: [CREATE, UPDATE], resources: [pods, pods/ephemeralcontainers] }
+  variables:
+    - name: allowed
+      expression: >-
+        ['ghcr.io/isabelaateixeira/', 'ghcr.io/cloudnative-pg/', 'softwaremill/elasticmq-native:']
+    - name: containers # init and debug containers count too
+      expression: >-
+        object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
+  validations:
+    - expression: variables.containers.all(c, variables.allowed.exists(prefix, c.image.startsWith(prefix)))
+      messageExpression: >-
+        'Image not allowed: ' + variables.containers.filter(c, !variables.allowed.exists(prefix, c.image.startsWith(prefix))).map(c, c.image).join(', ')
+        + '. Use an image built by the shared pipeline.'
